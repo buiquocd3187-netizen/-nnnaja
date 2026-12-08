@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>IPA Signer - Liquid Glass</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #eef2f6;
+            --glass: rgba(255, 255, 255, 0.65);
+            --glass-border: rgba(255, 255, 255, 0.9);
+            --primary: #007aff;
+            --text: #1c1c1e;
+            --muted: #8e8e93;
+            --border: rgba(0, 0, 0, 0.08);
+            --success: #34c759;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', -apple-system, sans-serif; -webkit-tap-highlight-color: transparent; }
+        
+        body {
+            background-color: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            padding: 20px 15px;
+            /* Nền màu mè để hiệu ứng kính nổi bật */
+            background-image: 
+                radial-gradient(circle at 10% 20%, rgba(0, 122, 255, 0.15) 0%, transparent 40%),
+                radial-gradient(circle at 90% 80%, rgba(255, 59, 48, 0.1) 0%, transparent 40%),
+                radial-gradient(circle at 50% 50%, rgba(52, 199, 89, 0.1) 0%, transparent 50%);
+        }
+
+        .container { width: 100%; max-width: 420px; display: flex; flex-direction: column; gap: 20px; z-index: 10; }
+
+        /* Header */
+        .header { text-align: center; padding: 10px 0 15px 0; }
+        .icon-app {
+            width: 70px; height: 70px; background: #fff;
+            border-radius: 20px; margin: 0 auto 15px auto; 
+            display: flex; justify-content: center; align-items: center;
+            box-shadow: 0 10px 25px rgba(0, 122, 255, 0.15), inset 0 0 0 1px rgba(255,255,255,0.5);
+        }
+        .header h1 { font-size: 1.4rem; font-weight: 700; margin-bottom: 5px; color: #000; }
+        .header p { font-size: 0.85rem; color: var(--muted); font-weight: 500; }
+
+        /* Form Group - Glassmorphism */
+        .form-group {
+            background: var(--glass);
+            backdrop-filter: blur(25px);
+            -webkit-backdrop-filter: blur(25px);
+            border-radius: 24px;
+            padding: 5px 20px;
+            border: 1px solid var(--glass-border);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.05);
+        }
+
+        .input-row {
+            display: flex;
+            flex-direction: column;
+            padding: 15px 0;
+            border-bottom: 1px solid var(--border);
+        }
+        .input-row:last-child { border-bottom: none; }
+        
+        .input-row label { 
+            font-size: 0.75rem; color: #555; text-transform: uppercase; 
+            margin-bottom: 8px; font-weight: 700; letter-spacing: 0.5px; 
+        }
+        
+        .file-drop {
+            border: 1.5px dashed rgba(0,0,0,0.15);
+            border-radius: 16px;
+            padding: 20px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s;
+            background: rgba(255,255,255,0.5);
+        }
+        .file-drop:active { background: rgba(255,255,255,0.8); border-color: var(--primary); }
+        .file-drop.has-file { border-color: var(--success); background: rgba(52, 199, 89, 0.08); }
+        
+        .file-icon { font-size: 1.5rem; margin-bottom: 8px; display: block; }
+        .file-text { font-size: 0.85rem; font-weight: 600; color: #333; }
+        .file-name { font-size: 0.75rem; color: var(--success); margin-top: 5px; word-break: break-all; display: none; font-weight: 600; }
+
+        .input-text {
+            width: 100%;
+            background: rgba(255,255,255,0.7);
+            border: 1px solid rgba(0,0,0,0.1);
+            border-radius: 14px;
+            padding: 14px 15px;
+            color: #000;
+            font-size: 0.95rem;
+            outline: none;
+            transition: all 0.2s;
+        }
+        .input-text:focus { border-color: var(--primary); background: #fff; box-shadow: 0 0 0 3px rgba(0,122,255,0.1); }
+
+        /* Button */
+        .btn-sign {
+            width: 100%;
+            padding: 16px;
+            background: var(--primary);
+            color: #fff;
+            border: none;
+            border-radius: 18px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            margin-top: 10px;
+            transition: all 0.2s;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 10px;
+            box-shadow: 0 8px 20px rgba(0, 122, 255, 0.3);
+        }
+        .btn-sign:active { opacity: 0.8; transform: scale(0.98); }
+        .btn-sign:disabled { background: #d1d1d6; color: #8e8e93; cursor: not-allowed; box-shadow: none; }
+
+        /* Status */
+        .status-box {
+            display: none;
+            background: rgba(0, 122, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(0, 122, 255, 0.2);
+            border-radius: 16px;
+            padding: 15px;
+            text-align: center;
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: var(--primary);
+        }
+        .status-box.error { background: rgba(255, 59, 48, 0.1); border-color: rgba(255, 59, 48, 0.2); color: #ff3b30; }
+        .status-box.success { background: rgba(52, 199, 89, 0.1); border-color: rgba(52, 199, 89, 0.2); color: #34c759; }
+
+        /* Spinner */
+        .spinner { width: 20px; height: 20px; border: 2.5px solid rgba(255,255,255,0.3); border-top-color: #fff; border-radius: 50%; animation: spin 0.8s linear infinite; display: none; }
+        @keyframes spin { 100% { transform: rotate(360deg); } }
+
+        input[type="file"] { display: none; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header">
+        <div class="icon-app">
+            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#007aff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+        </div>
+        <h1>IPA Signer</h1>
+        <p>Ký ứng dụng trực tiếp</p>
+    </div>
+
+    <div id="statusBox" class="status-box">Đang xử lý...</div>
+
+    <div class="form-group">
+        <!-- File IPA -->
+        <div class="input-row">
+            <label>File Ứng Dụng (.ipa)</label>
+            <div class="file-drop" id="dropIpa" onclick="document.getElementById('fileIpa').click()">
+                <span class="file-icon">📦</span>
+                <div class="file-text">Chạm để chọn file .ipa</div>
+                <div class="file-name" id="nameIpa"></div>
+            </div>
+            <input type="file" id="fileIpa" accept=".ipa" onchange="handleFileSelect(this, 'Ipa')">
+        </div>
+
+        <!-- File P12 -->
+        <div class="input-row">
+            <label>Chứng chỉ (.p12)</label>
+            <div class="file-drop" id="dropP12" onclick="document.getElementById('fileP12').click()">
+                <span class="file-icon">🔑</span>
+                <div class="file-text">Chạm để chọn file .p12</div>
+                <div class="file-name" id="nameP12"></div>
+            </div>
+            <input type="file" id="fileP12" accept=".p12" onchange="handleFileSelect(this, 'P12')">
+        </div>
+
+        <!-- Pass P12 -->
+        <div class="input-row">
+            <label>Mật khẩu chứng chỉ</label>
+            <input type="password" class="input-text" id="passP12" placeholder="Nhập mật khẩu...">
+        </div>
+
+        <!-- File MobileProvision -->
+        <div class="input-row">
+            <label>File Provision</label>
+            <div class="file-drop" id="dropMobile" onclick="document.getElementById('fileMobile').click()">
+                <span class="file-icon">📄</span>
+                <div class="file-text">Chạm để chọn .mobileprovision</div>
+                <div class="file-name" id="nameMobile"></div>
+            </div>
+            <input type="file" id="fileMobile" accept=".mobileprovision" onchange="handleFileSelect(this, 'Mobile')">
+        </div>
+    </div>
+
+    <button class="btn-sign" id="btnSign" onclick="startSigning()">
+        <div class="spinner" id="spinner"></div>
+        <span id="btnText">KÝ ỨNG DỤNG</span>
+    </button>
+</div>
+
+<script>
+    const files = { Ipa: null, P12: null, Mobile: null };
+
+    function handleFileSelect(input, type) {
+        if (input.files && input.files[0]) {
+            const file = input.files[0];
+            files[type] = file;
+
+            const dropZone = document.getElementById(`drop${type}`);
+            const nameDisplay = document.getElementById(`name${type}`);
+            
+            dropZone.classList.add('has-file');
+            dropZone.querySelector('.file-text').innerText = 'Đã chọn file:';
+            nameDisplay.innerText = file.name;
+            nameDisplay.style.display = 'block';
+        }
+    }
+
+    function showStatus(msg, type = 'info') {
+        const box = document.getElementById('statusBox');
+        box.innerText = msg;
+        box.className = `status-box ${type}`;
+        box.style.display = 'block';
+    }
+
+    async function startSigning() {
+        if (!files.Ipa) return showStatus('Vui lòng chọn file .ipa', 'error');
+        if (!files.P12) return showStatus('Vui lòng chọn file .p12', 'error');
+        if (!document.getElementById('passP12').value) return showStatus('Vui lòng nhập mật khẩu P12', 'error');
+        if (!files.Mobile) return showStatus('Vui lòng chọn file .mobileprovision', 'error');
+
+        const btn = document.getElementById('btnSign');
+        const spinner = document.getElementById('spinner');
+        const btnText = document.getElementById('btnText');
+        
+        btn.disabled = true;
+        spinner.style.display = 'block';
+        btnText.innerText = 'ĐANG KÝ...';
+        showStatus('Đang tải file lên máy chủ...', 'info');
+
+        const formData = new FormData();
+        formData.append('ipa', files.Ipa);
+        formData.append('p12', files.P12);
+        formData.append('password', document.getElementById('passP12').value);
+        formData.append('mobileprovision', files.Mobile);
+
+        try {
+            // ĐỔI URL NÀY BẰNG API THẬT CỦA CHEF
+            const API_URL = 'https://api.your-server.com/sign'; 
+
+            // Giả lập delay 3s (Xoá khi dùng thật)
+            await new Promise(r => setTimeout(r, 3000));
+            
+            /* 
+            const response = await fetch(API_URL, { method: 'POST', body: formData });
+            if (!response.ok) throw new Error('Lỗi Server');
+            const blob = await response.blob();
+            
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'Signed_' + files.Ipa.name;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            */
+
+            showStatus('Ký thành công! Đang tải file...', 'success');
+            
+            btn.disabled = false;
+            spinner.style.display = 'none';
+            btnText.innerText = 'KÝ LẠI';
+
+        } catch (error) {
+            showStatus('Lỗi kết nối máy chủ!', 'error');
+            btn.disabled = false;
+            spinner.style.display = 'none';
+            btnText.innerText = 'THỬ LẠI';
+        }
+    }
+</script>
+</body>
+</html>
